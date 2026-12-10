@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>立定跳远智能测试系统</title>
+  <link rel="stylesheet" href="/static/styles.css?v=60" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Standing Long Jump Kiosk</div>
+        <h1>立定跳远智能测试系统</h1>
+      </div>
+      <div class="top-status">
+        <span id="cameraStatus" class="pill pill-muted">摄像头检测中</span>
+        <span id="serviceStatus" class="pill pill-muted">分析服务检测中</span>
+        <span id="analysisStatus" class="pill pill-muted">空闲</span>
+      </div>
+    </header>
+
+    <main>
+      <section id="recordPage" class="page page-active">
+        <div class="camera-card">
+          <div class="camera-head">
+            <div>
+              <h2>测试录制</h2>
+              <p id="recordHint">站到起跳线附近，准备好后点击“开始录制”。</p>
+            </div>
+            <div id="recordTimer" class="timer">00:00</div>
+          </div>
+
+          <div class="camera-box">
+            <img id="cameraStream" class="camera-stream" alt="摄像头画面" />
+            <div id="cameraOverlay" class="camera-overlay">
+              <div class="loader"></div>
+              <div>正在加载摄像头画面</div>
+            </div>
+            <div id="recordBadge" class="record-badge hidden">● 正在录制</div>
+          </div>
+
+          <div class="primary-actions">
+            <button id="startBtn" class="big-btn big-btn-start">开始录制</button>
+            <button id="stopBtn" class="big-btn big-btn-stop" disabled>停止并分析</button>
+          </div>
+        </div>
+
+        <aside class="side-card">
+          <div class="test-ready-card">
+            <div class="ready-title-row">
+              <div>
+                <h3>测试前检查</h3>
+                <p id="systemMessage">系统正在初始化，请稍等。</p>
+              </div>
+              <button id="refreshBtn" class="mini-action-btn">刷新</button>
+            </div>
+            <div class="ready-check-list">
+              <div><b>1</b><span>手机/摄像头固定，横屏拍完整垫子</span></div>
+              <div><b>2</b><span>四个 AprilTag 都在画面内，无遮挡</span></div>
+              <div><b>3</b><span>先完成标定，再开始录制测试</span></div>
+            </div>
+            <button id="openCalibrationBtn" class="secondary-btn calibration-main-btn">开始标定</button>
+          </div>
+
+          <div class="process-card simplified-process">
+            <h3>测试流程</h3>
+            <div class="steps">
+              <div id="stepReady" class="step step-active"><b>1</b><span>标定完成，准备录制</span></div>
+              <div id="stepRecord" class="step"><b>2</b><span>录制一次完整跳远</span></div>
+              <div id="stepAnalyze" class="step"><b>3</b><span>等待自动分析</span></div>
+              <div id="stepResult" class="step"><b>4</b><span>查看成绩和报告</span></div>
+            </div>
+          </div>
+
+          <div class="history-entry-card">
+            <h3>结果</h3>
+            <button id="openHistoryBtn" class="secondary-btn history-main-btn">查看历史记录</button>
+            <button id="viewLatestBtn" class="secondary-btn">查看最近一次结果</button>
+          </div>
+
+          <details class="tool-card compact-tools">
+            <summary>维护功能</summary>
+            <button id="restartServiceBtn" class="secondary-btn">重启分析服务</button>
+            <button id="clearHistoryHomeBtn" class="secondary-btn danger-btn">清空历史结果</button>
+            <button id="shutdownSystemBtn" class="secondary-btn danger-btn">关闭系统</button>
+          </details>
+        </aside>
+      </section>
+
+      <section id="calibrationPage" class="page">
+        <div class="calibration-layout">
+          <div class="calibration-main">
+            <div class="calibration-head">
+              <div>
+                <div class="eyebrow">Calibration</div>
+                <h2>AprilTag 标定引导</h2>
+                <p>先按右侧示意摆好 4 个码，再用正式录像画面识别并保存。保存后检查每 30cm 透视刻度线是否与垫子刻度一致。</p>
+              </div>
+              <button id="calibrationBackBtn" class="secondary-btn calib-back-btn">返回录制页</button>
+            </div>
+
+            <div class="calibration-stage">
+              <div id="calibrationImageBox" class="calibration-image-box">
+                <img id="calibrationLiveStream" class="calibration-live-stream" alt="实时摄像头画面" />
+                <img id="calibrationImage" class="calibration-image hidden" alt="标定图" />
+                <canvas id="calibrationCanvas" class="calibration-canvas"></canvas>
+                <div id="calibrationLiveBadge" class="calibration-live-badge">实时画面：确认四个 AprilTag 完整清晰且没有贴近边缘</div>
+                <div id="calibrationPlaceholder" class="calibration-placeholder">
+                  <div class="loader"></div>
+                  <div>正在加载实时摄像头画面</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="calibration-guide">
+              <h3>画面要求</h3>
+              <p>摄像头固定不晃，尽量和垫子长边平行；画面里要看到完整起跳线、终点线和 4 个 AprilTag。识别成功后不要移动相机或垫子，直接返回录制页测试。</p>
+            </div>
+          </div>
+
+          <aside class="calibration-side">
+            <div class="calibration-card tag-guide-card">
+              <h3>AprilTag 摆放</h3>
+              <div class="tag-layout-guide" aria-label="AprilTag 摆放示意">
+                <div class="tag tag-0"><strong>ID0</strong><span>0cm 左侧</span></div>
+                <div class="tag tag-3"><strong>ID3</strong><span>270cm 左侧</span></div>
+                <div class="mat-track">
+                  <div class="line zero-line">0cm 起跳线</div>
+                  <div class="line end-line">270cm 终点线</div>
+                </div>
+                <div class="tag tag-1"><strong>ID1</strong><span>0cm 右侧</span></div>
+                <div class="tag tag-2"><strong>ID2</strong><span>270cm 右侧</span></div>
+              </div>
+              <p class="small-note">Tag 放在有效跳跃区域左右外侧边缘，中心点连线对应 0cm 和 270cm 两条线。黑色垫子可以把码沿垂直线向外挪一点，但左右要对称。</p>
+            </div>
+
+            <div class="calibration-card apriltag-action-card">
+              <h3>自动识别</h3>
+              <button id="apriltagDetectBtn" class="secondary-btn">检测 AprilTag</button>
+              <button id="apriltagSaveBtn" class="secondary-btn calibration-main-btn">识别并保存标定</button>
+              <p id="apriltagStatus" class="small-note">推荐先点“检测 AprilTag”，确认 4 个 ID 都能看到，再点“识别并保存标定”。</p>
+            </div>
+
+            <div class="calibration-card hidden" aria-hidden="true">
+              <h3>手动备用</h3>
+              <button id="captureCalibrationBtn" class="secondary-btn calibration-main-btn">拍摄当前画面</button>
+              <button id="loadCalibrationBtn" class="secondary-btn">加载已有标定到实时画面</button>
+              <button id="returnCalibrationLiveBtn" class="secondary-btn hidden">返回实时画面</button>
+              <div class="calib-input-row">
+                <label for="knownDistanceInput">已知距离</label>
+                <div><input id="knownDistanceInput" type="number" min="1" step="1" value="270" /><span>cm</span></div>
+              </div>
+              <button id="undoCalibrationPointBtn" class="secondary-btn">撤销上一个点</button>
+              <button id="clearCalibrationPointsBtn" class="secondary-btn">清空标定点</button>
+              <button id="saveCalibrationBtn" class="big-btn big-btn-start">保存标定</button>
+              <p id="calibrationMessage" class="calibration-message">优先使用 AprilTag 自动识别。只有识别失败时，再用手动点选备用。</p>
+            </div>
+
+            <div class="calibration-card hidden" aria-hidden="true">
+              <h3>当前点位</h3>
+              <div id="calibrationPointsList" class="calibration-points-list"></div>
+            </div>
+
+            <div id="calibrationCheckCard" class="calibration-card hidden">
+              <h3>保存检查图</h3>
+              <div id="calibrationSelfCheckStatus" class="calibration-self-check-status hidden"></div>
+              <ul id="calibrationSelfCheckIssues" class="calibration-self-check-issues hidden"></ul>
+              <img id="calibrationCheckImage" class="calibration-check-image" alt="标定检查图" />
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="analyzingPage" class="page">
+        <div class="center-panel">
+          <div class="large-loader"></div>
+          <h2>正在自动分析</h2>
+          <p id="analyzingText">视频已保存，系统正在提取动作阶段、测量成绩并生成报告。</p>
+          <button id="backDuringAnalyzeBtn" class="secondary-btn wide">继续录制下一次测试</button>
+        </div>
+      </section>
+
+      <section id="historyPage" class="page">
+        <div class="history-page-panel">
+          <div class="history-page-head">
+            <div>
+              <div class="eyebrow">History</div>
+              <h2>历史结果管理</h2>
+              <p id="fullHistorySummary">正在读取全部历史测试记录...</p>
+            </div>
+            <div class="history-page-actions">
+              <button id="historyBackBtn" class="secondary-btn">返回录制页</button>
+              <button id="historyRefreshBtn" class="secondary-btn">刷新历史记录</button>
+              <button id="historyClearBtn" class="secondary-btn danger-btn">清空历史结果</button>
+            </div>
+          </div>
+          <div id="fullHistoryList" class="full-history-list">正在读取历史结果...</div>
+        </div>
+      </section>
+
+      <section id="resultPage" class="page">
+        <div class="result-layout">
+          <div class="result-main">
+            <div class="result-header">
+              <div>
+                <div class="eyebrow">Result</div>
+                <h2>本次测试结果</h2>
+                <p id="resultName">暂无结果</p>
+              </div>
+              <div class="score-box score-box-compact">
+                <span>本次成绩</span>
+                <strong id="scoreText">--</strong>
+              </div>
+            </div>
+
+            <div id="resultWarning" class="warning hidden"></div>
+
+            <div id="videoCard" class="video-card hidden">
+              <div class="card-title-row">
+                <div>
+                  <h3>本次录制视频</h3>
+                  <p>这里显示本次测试保存的原始视频，方便回看动作过程。</p>
+                </div>
+              </div>
+              <video id="resultVideo" class="result-video" controls preload="metadata"></video>
+            </div>
+
+            <div class="report-card">
+              <h3>动作分析报告</h3>
+              <div id="reportText" class="report-text">暂无报告。</div>
+            </div>
+
+            <div class="keyframes-card">
+              <h3>关键帧</h3>
+              <div id="keyframesGrid" class="keyframes-grid"></div>
+            </div>
+          </div>
+
+          <aside class="result-side">
+            <div class="side-section-title">
+              <div class="eyebrow">History Manager</div>
+              <h2>历史结果管理</h2>
+              <p>所有历史测试都在这里，可以直接查看或删除单条记录。</p>
+            </div>
+            <button id="newTestBtn" class="big-btn big-btn-start">开始下一次测试</button>
+            <button id="backHomeBtn" class="secondary-btn wide">返回录制页</button>
+            <button id="openHistoryFromResultBtn" class="secondary-btn wide history-main-btn">打开完整历史记录</button>
+            <div class="history-card history-manager-card">
+              <div class="history-title-row">
+                <div>
+                  <h3>全部测试记录</h3>
+                  <p id="historySummary">正在读取历史结果...</p>
+                </div>
+              </div>
+              <div id="historyList" class="history-list">正在读取历史结果...</div>
+            </div>
+            <button id="deleteCurrentBtn" class="secondary-btn danger-btn wide">删除当前显示结果</button>
+            <button id="clearHistoryBtn" class="secondary-btn danger-btn wide">清空全部历史结果</button>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="confirmModal" class="confirm-modal hidden">
+    <div class="confirm-dialog">
+      <h3 id="confirmTitle">确认操作</h3>
+      <p id="confirmMessage">确定继续吗？</p>
+      <div class="confirm-actions">
+        <button id="confirmCancelBtn" class="secondary-btn">取消</button>
+        <button id="confirmOkBtn" class="secondary-btn danger-btn">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="calibrationPreviewModal" class="calibration-preview-modal hidden">
+    <div class="calibration-preview-dialog">
+      <div class="calibration-preview-head">
+        <div>
+          <h3>确认 AprilTag 标定</h3>
+          <p>保存成功后请检查画面叠加线是否准确。</p>
+        </div>
+        <button id="calibrationPreviewCloseBtn" class="secondary-btn">关闭</button>
+      </div>
+      <div class="calibration-preview-body">
+        <img id="calibrationPreviewImage" class="calibration-preview-image" alt="AprilTag 标定检查图" />
+        <aside class="calibration-preview-tips">
+          <h4>判断标准</h4>
+          <ul>
+            <li>红色 0cm 线应压在起跳线中心。</li>
+            <li>绿色 270cm 线应压在终点线中心。</li>
+            <li>黄色边框应完整包住有效跳跃区域。</li>
+            <li>四个 Tag 的 ID 位置应和垫子实际摆放一致。</li>
+            <li>线条明显偏离时，请调整机位或重新检测保存。</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=61"></script>
+</body>
+</html>

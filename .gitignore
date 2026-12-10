@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+runtime/
+models/*.pt
+logs/
+config/
+calibration/
+recording_jobs/
+recording_temp/
+status/
+incoming_videos/
+input_videos/
+processed_videos/
+output/
+shutdown.flag
+*.mp4
